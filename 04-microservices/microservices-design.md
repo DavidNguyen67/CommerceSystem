@@ -5,6 +5,8 @@
 
 ---
 
+> Các mục dưới mô tả dịch vụ theo kiến trúc mục tiêu. Xem [hiện trạng tám module](../00-overview/implementation-status.md#tiến-độ-theo-module) để đối chiếu các thành phần đã có trong mã nguồn.
+
 ## 1. DANH SÁCH & BẢN ĐỒ DỊCH VỤ (MICROSERVICES ROSTER)
 
 ### 1.1. Tầng Edge & Gateway (Edge & Security Tier)

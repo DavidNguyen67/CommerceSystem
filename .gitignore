@@ -63,11 +63,4 @@ out/
 Thumbs.db
 
 
-api-service
-common-core
-common-model
-event-consumer
-job-service
-saga-orchestrator
-gateway-service
 projects

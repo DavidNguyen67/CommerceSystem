@@ -6,6 +6,8 @@
 
 ---
 
+Các mục 1–4 mô tả phạm vi và kiến trúc mục tiêu. Xem [hiện trạng triển khai](implementation-status.md) và [hướng dẫn local](../16-deployment/local-development.md) để đối chiếu với workspace.
+
 ### 1. TỔNG QUAN HỆ THỐNG
 **CommerceFlow** là nền tảng thương mại điện tử đa người bán (Multi-vendor Marketplace) thế hệ mới theo mô hình sàn giao dịch (như Shopee, Lazada). Hệ thống được module hóa thành các microservices độc lập theo chuẩn Database-per-Service, kết hợp Kafka Event Backbone, Saga Orchestration và Base Auth OIDC để giải quyết triệt để các bài toán phân tán phức tạp:
 - **Trưng bày & Phân loại hàng (Catalog & Display)**: Mô hình SPU (sản phẩm gốc) và SKU (biến thể theo màu sắc, kích cỡ), cây danh mục ngành hàng đa cấp, thư viện ảnh/video.
@@ -25,7 +27,8 @@ Hệ thống tài liệu được tổ chức theo chuẩn kiến trúc doanh ng
 
 ```
 00-overview/
-└── README.md                          # Tổng quan kiến trúc, bản đồ tài liệu và hướng dẫn
+├── README.md                          # Tổng quan kiến trúc, bản đồ tài liệu và hướng dẫn
+└── implementation-status.md           # Mức triển khai theo module và phần còn thiếu
 01-business/
 ├── BRD.md                             # Business Requirements Document (Tài liệu yêu cầu nghiệp vụ)
 ├── business-rules.md                  # Ma trận quy tắc nghiệp vụ (Cross-Domain Business Rules)
@@ -45,7 +48,9 @@ Hệ thống tài liệu được tổ chức theo chuẩn kiến trúc doanh ng
 06-api/
 └── api-specifications.md              # Đặc tả API Gateway, Identity, Catalog, Customer, Seller, Shipping, Review
 07-database/
-└── erd-and-data-models.md             # Data Models, Database Schemas, Indexes, Outbox/Inbox Tables
+├── erd-and-data-models.md             # Data Models, Database Schemas, Indexes, Outbox/Inbox Tables
+├── data-dictionary.md                # Từ điển dữ liệu theo Flyway
+└── scripts/                          # DDL tham khảo theo thiết kế
 08-sequence/
 └── sequence-diagrams.md               # Sơ đồ tuần tự các luồng trọng yếu (Checkout, Ship, Review, Refund)
 09-state-machines/
@@ -59,6 +64,7 @@ Hệ thống tài liệu được tổ chức theo chuẩn kiến trúc doanh ng
 ├── ADR-003-parent-suborder-splitting.md
 ├── ADR-004-two-phase-inventory-reservation.md
 ├── ADR-005-flash-sale-redis-lua-admission-control.md
+├── ADR-006-centralized-table-definition-and-migration-in-common-model.md
 └── ADR-007-oidc-claims-and-decoupled-auth-provider.md
 12-security/
 └── security-threat-model.md           # Mô hình đe dọa STRIDE, OIDC Claims, Claims-based RBAC, Data Isolation
@@ -69,7 +75,8 @@ Hệ thống tài liệu được tổ chức theo chuẩn kiến trúc doanh ng
 15-performance/
 └── performance-benchmark-plan.md      # Kế hoạch đo kiểm hiệu năng, K6 Scripts, Bottleneck Analysis
 16-deployment/
-└── deployment-architecture.md         # Kiến trúc triển khai Docker Compose, Topology hạ tầng & CI/CD
+├── deployment-architecture.md         # Kiến trúc triển khai mục tiêu
+└── local-development.md              # Cấu hình và smoke test Identity local
 ```
 
 ---
@@ -106,15 +113,6 @@ Hệ thống tài liệu được tổ chức theo chuẩn kiến trúc doanh ng
 
 ---
 
-### 5. ÁNH XẠ TRIỂN KHAI SOURCE CODE (8-PROJECT BUNDLE MAPPING)
+### 5. MÃ NGUỒN TRONG WORKSPACE
 
-Hệ thống được quy hoạch và triển khai thực tế tại thư mục [`projects/`](file:///d:/Home/CommerceSystem/projects) với **8 project/module** (Tham khảo chi tiết tại [README.md](file:///d:/Home/CommerceSystem/README.md)):
-
-1. **`common-core`** *(Java Library)*: Thư viện tiện ích dùng chung (`ApiResponse<T>`, `DateTimeUtils`, `JsonUtils`, `CurrencyUtils`, `StringUtils`, `BaseException`, `UuidV7Generator`).
-2. **`common-model`** *(Java Library)*: Nguồn chân lý duy nhất định nghĩa toàn bộ **Table Entities (`@Entity`)**, quản lý và thực thi **Database Migrations (Flyway `V1` - `V10`)**, Base Security Contracts (`OidcStandardClaims`, `UserPrincipal`, `AuthProvider`, `TokenProvider`, `RoleClaimsAdapter`), cùng hợp đồng dữ liệu dùng chung (`EventEnvelope<T>`, DTOs, Enums, Saga Commands & Events).
-3. **`gateway-service`** *(Spring Cloud Gateway)*: Cửa ngõ tiếp nhận toàn bộ HTTP traffic từ Client, thực thi Rate Limiting Token Bucket với Redis và relay stateless Authorization Header.
-4. **`identity-service`** *(Spring Boot App - Port 8084)*: Dịch vụ xác thực và định danh người dùng. Cấp phát JWT OIDC claims chuẩn, triển khai `DatabaseAuthProvider` và endpoint JWKS `/.well-known/jwks.json`.
-5. **`api-service`** *(Spring Boot App - Port 8081)*: Điểm tiếp nhận REST HTTP từ Client (Order Checkout, Catalog, Cart, Webhook thanh toán).
-6. **`saga-orchestrator`** *(Spring Boot App - Port 8082)*: Bộ não điều phối giao dịch phân tán, quản lý Saga State Machine và bù trừ (Rollback) theo ADR-001.
-7. **`event-consumer`** *(Spring Boot App - Port 8083)*: Worker tiếp nhận sự kiện Kafka thực thi nghiệp vụ Kho (Inventory locks/commits), Vận đơn và Thông báo.
-8. **`job-service`** *(Spring Boot App - Port 8085)*: Worker chạy tác vụ nền & định kỳ (Order Expiration TTL hủy đơn tự động, Đối soát thanh toán, Giải ngân Escrow, Dọn dẹp Outbox/Inbox).
+[README gốc](../README.md#workspace) liệt kê tám Maven module và cổng được cấu hình. [Hiện trạng triển khai](implementation-status.md#tiến-độ-theo-module) ghi các tính năng đã có và phần cần hoàn thiện theo từng module.

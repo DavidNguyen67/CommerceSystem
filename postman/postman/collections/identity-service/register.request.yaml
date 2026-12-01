@@ -11,6 +11,7 @@ body:
     {
       "phoneNumber": "{{phone_number}}",
       "password": "{{test_password}}",
-      "fullName": "Test Customer"
+      "fullName": "Test Customer",
+      "email": "{{email}}"
     }
 order: 1000

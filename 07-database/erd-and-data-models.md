@@ -5,6 +5,8 @@
 
 ---
 
+> Phần ERD và các DDL minh họa mô tả thiết kế theo bounded context. Schema dùng để bootstrap local lấy từ Flyway trong `projects/common-model`. Đối chiếu [từ điển dữ liệu](data-dictionary.md) và [quy trình local](../16-deployment/local-development.md) khi cấu hình ứng dụng.
+
 ## 1. TỔNG QUAN HỆ THỐNG CƠ SỞ DỮ LIỆU & BOUNDED CONTEXTS
 
 Hệ thống CommerceFlow được thiết kế theo mô hình **Database-per-Service**, tuân thủ nghiêm ngặt nguyên tắc cô lập dữ liệu (Data Isolation) của kiến trúc Microservices. Mỗi microservice hoàn toàn làm chủ một Database Schema/Instance độc lập. Không cho phép bất kỳ truy vấn chéo schema (Cross-database Join) hoặc chia sẻ Connection Pool nào. Mọi liên kết thực thể liên dịch vụ đều được duy trì qua các định danh bất biến (Logical UUID / Business Key) và được đồng bộ dữ liệu thông qua cơ chế Event-Driven (Apache Kafka + Debezium CDC Outbox Pattern).
@@ -26,7 +28,7 @@ Hệ thống CommerceFlow được thiết kế theo mô hình **Database-per-Se
 | 11 | **Job Service (Quartz)** | `commerceflow_job_db` | Lưu trạng thái Quartz Scheduler (`QRTZ_*`) cho các tác vụ nền & dọn dẹp định kỳ |
 | 12 | **Cart Service** | `Redis Cache (Cluster)` | Lưu trữ giỏ hàng linh hoạt `cart:{customerId}` với TTL 30 ngày (Sub-5ms) |
 
-> **Tổng số bảng hiện tại (V1–V11):** **65 bảng** (gồm **36 bảng nghiệp vụ**, **18 bảng Outbox/Inbox**, và **11 bảng Quartz Scheduler**). Xem mô tả chi tiết từng cột, kiểu dữ liệu thực tế, Enum, FK, Index và phân quyền sở hữu theo service tại [data-dictionary.md](./data-dictionary.md).
+> **Tổng số bảng hiện tại (V1–V11):** **66 bảng** (gồm **37 bảng nghiệp vụ**, **18 bảng Outbox/Inbox**, và **11 bảng Quartz Scheduler**). Xem mô tả chi tiết từng cột, kiểu dữ liệu thực tế, Enum, FK, Index và phân quyền sở hữu theo service tại [data-dictionary.md](./data-dictionary.md).
 
 ---
 
@@ -801,11 +803,11 @@ Mọi bảng trong hệ thống đều được định nghĩa thành các thự
 | 10 | Review | `product_reviews`, `review_media`, `review_replies` | `ProductReview`, `ReviewMedia`, `ReviewReply` | Đánh giá & phản hồi shop |
 | 11 | Job Scheduler | `QRTZ_*` (11 bảng Quartz) | *(Quản lý bởi Quartz JDBC JobStore)* | Cấu hình tại `job-service` (`V11`) |
 
-> **Lưu ý đồng bộ DDL thực tế vs `BaseEntity`:** Trong các script Flyway `V1`–`V10`, cột `created_at` và `updated_at` của các bảng nghiệp vụ đang dùng kiểu `DATE NOT NULL DEFAULT CURRENT_DATE` (khớp với `LocalDate` trong `BaseEntity` theo múi giờ `Asia/Ho_Chi_Minh`), còn các bảng `*_outbox`, `*_inbox`, `inventory_audit_logs`, `shipment_tracking_events`, `saga_step_executions` dùng `TIMESTAMPTZ NOT NULL DEFAULT NOW()`.
+> Flyway `V1`–`V10` dùng `TIMESTAMP(6)` cho các cột thời điểm audit. `BaseEntity` ánh xạ `created_at` và `updated_at` sang `LocalDateTime`. Kiểu của các cột này trong DDL minh họa có thể khác schema Flyway.
 
 ### 6.2. Danh mục Migration Scripts (Flyway Versioned Scripts)
 
-Toàn bộ các tệp SQL migration được đặt tại thư mục `common-model/src/main/resources/db/migration/`:
+Toàn bộ các tệp SQL migration được đặt tại thư mục `projects/common-model/src/main/resources/db/migration/`:
 - `V1__init_customer_identity_schema.sql`
 - `V2__init_seller_shop_schema.sql`
 - `V3__init_product_catalog_schema.sql`
@@ -819,13 +821,9 @@ Toàn bộ các tệp SQL migration được đặt tại thư mục `common-mod
 - `V11__init_quartz_schema.sql`
 
 ### 6.3. Quy trình thực thi Migration
-1. **Lệnh Maven CLI**:
-   ```bash
-   mvn flyway:migrate -pl common-model
-   ```
-2. **Java Migration Runner**:
-   ```bash
-   mvn compile exec:java -pl common-model -Dexec.mainClass="com.commerce.common_model.migration.DatabaseMigrationRunner"
-   ```
-3. **Các Microservices sử dụng**:
-   Các project `api-service`, `event-consumer`, `saga-orchestrator` khai báo dependency `common-model`, cấu hình `@EntityScan(basePackages = "com.commerce.common_model.entity")` và trực tiếp tiêm (inject) các Repository JPA thao tác với dữ liệu.
+
+Dùng [lệnh Flyway Maven trong hướng dẫn local](../16-deployment/local-development.md#khởi-động-hạ-tầng-và-migrate-database) với URL, tài khoản và mật khẩu của database đích. `DatabaseMigrationRunner` là entry point Java tương đương, đọc các biến `DB_*` và chạy Flyway từ classpath.
+
+Một lần chạy áp dụng cả `V1`–`V11` vào một database đích. Việc chia DB theo service cần quy trình và cấu hình riêng. `identity-service`, `api-service` và `job-service` mặc định cùng dùng tên DB `commerce`. Saga và event consumer có tên DB mặc định riêng.
+
+Các tệp trong [scripts/](scripts/) là DDL tham khảo. Chúng khác bản Flyway ở một số kiểu dữ liệu và cột, chẳng hạn các cờ xác thực liên hệ trong `users`, và không bao gồm `V11`. Dùng Flyway khi tạo database để chạy ứng dụng. Kiểm tra riêng `V11` trên DB đã có Quartz vì migration chứa lệnh xóa và tạo lại bảng scheduler.

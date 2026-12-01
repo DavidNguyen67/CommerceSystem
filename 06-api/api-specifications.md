@@ -1,11 +1,12 @@
 # ĐẶC TẢ GIAO DIỆN LẬP TRÌNH ỨNG DỤNG (API SPECIFICATIONS)
 **Hệ thống:** CommerceFlow API Gateway & Microservices  
-**Chuẩn:** OpenAPI 3.0.3 / RESTful JSON  
+**Định dạng:** RESTful JSON
+
 **Phiên bản:** 2.0.0 (Comprehensive Multi-vendor Marketplace)  
 
 ---
 
-## 1. NGUYÊN TẮC THIẾT KẾ CHUNG (GLOBAL CONVENTIONS)
+## 1. QUY ƯỚC THIẾT KẾ API MARKETPLACE
 
 1. **Base URL Gateway**: `https://api.commerceflow.internal/api/v1`
 2. **Authentication**: Header `Authorization: Bearer <JWT_ACCESS_TOKEN>` bắt buộc đối với mọi endpoint nghiệp vụ có đăng nhập.
@@ -35,228 +36,78 @@
 
 ---
 
-## 2. IDENTITY & AUTHENTICATION APIS (identity-service)
+## 2. API IDENTITY HIỆN CÓ
 
-Toàn bộ các yêu cầu xác thực, cấp phát token và phân quyền được xử lý bởi `identity-service` (Port 8084) và định tuyến qua Gateway tại `/api/v1/auth/**`.
+Gọi trực tiếp qua `http://localhost:8084` hoặc qua Gateway tại `http://localhost:8080` khi đã cấu hình hạ tầng. Bảng dùng đường dẫn đầy đủ.
 
-### 2.1. Đăng ký tài khoản (Register)
-- **Method**: `POST`
-- **Path**: `/auth/register`
-- **Auth**: Public
-- **Request Body**:
+| Method | Đường dẫn | Xác thực | Kết quả thành công |
+|---|---|---|---|
+| POST | `/api/v1/auth/register` | Public | `200`, cặp access/refresh token |
+| POST | `/api/v1/auth/login` | Public | `200`, cặp access/refresh token |
+| POST | `/api/v1/auth/refresh` | Public, gửi refresh token trong body | `200`, cặp token mới |
+| POST | `/api/v1/auth/logout` | Bearer access token | `200`, thông báo đã tiếp nhận logout |
+| GET | `/api/v1/auth/me` | Bearer access token | `200`, principal từ JWT |
+| GET | `/.well-known/jwks.json` hoặc `/oauth2/jwks` | Public | `200`, JSON Web Key Set |
+| POST | `/api/v1/auth/verify/phone/send` | Bearer access token | `200`, yêu cầu OTP được tiếp nhận |
+| POST | `/api/v1/auth/verify/email/send` | Bearer access token | `200`, yêu cầu OTP được tiếp nhận |
+| POST | `/api/v1/auth/verify/confirm` | Bearer access token | `200`, cập nhật trạng thái xác thực |
+
+### 2.1. Đăng ký, đăng nhập và làm mới token
+
+- Register nhận `phoneNumber`, `fullName` và `password` (6–64 ký tự). `email` là tùy chọn. Để tạo tài khoản khách hàng thông thường, bỏ qua `role` để dùng mặc định `CUSTOMER`. Số điện thoại hoặc email đã tồn tại trả `409`.
+- Login nhận `username` (số điện thoại hoặc email đã đăng ký) và `password`.
+- Refresh nhận `{"refresh_token":"<refresh-token>"}`. Nếu thiếu token, service trả `400`.
+- Ba endpoint trả `ApiResponse`. Trường `data` chứa `access_token`, `refresh_token`, `token_type`, `expires_in` (giây), `jti`, `user_id` và `roles`. Token do Identity ký bằng RS256.
+
 ```json
 {
-  "phoneNumber": "0987654321",
+  "phoneNumber": "0900000001",
+  "fullName": "Khách Hàng Kiểm Thử",
   "email": "customer@example.com",
-  "password": "SecurePassword123@",
-  "role": "CUSTOMER"
-}
-```
-- **Response 201 Created**:
-```json
-{
-  "code": 200,
-  "message": "Success",
-  "data": {
-    "id": "018d9f10-1234-7111-8000-abcdef123456",
-    "phoneNumber": "0987654321",
-    "email": "customer@example.com",
-    "role": "CUSTOMER",
-    "status": "ACTIVE"
-  },
-  "timestamp": "2026-11-24T15:00:00Z"
+  "password": "local-test-password"
 }
 ```
 
-### 2.2. Đăng nhập & Lấy JWT OIDC Tokens (Login)
-- **Method**: `POST`
-- **Path**: `/auth/login`
-- **Auth**: Public
-- **Request Body**:
-```json
-{
-  "username": "0987654321",
-  "password": "SecurePassword123@"
-}
-```
-- **Response 200 OK**:
-```json
-{
-  "code": 200,
-  "message": "Success",
-  "data": {
-    "access_token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.ey...",
-    "refresh_token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.ey...",
-    "token_type": "Bearer",
-    "expires_in": 3600,
-    "jti": "018d9f12-3456-789a-bcde-0123456789ab",
-    "user_id": "018d9f10-1234-7111-8000-abcdef123456",
-    "roles": [
-      "ROLE_CUSTOMER"
-    ]
-  },
-  "timestamp": "2026-11-24T15:00:00Z"
-}
-```
-> [!NOTE]
-> Payload của `access_token` tuân thủ chuẩn OIDC RFC 7519: `sub`, `iss`, `aud`, `exp`, `iat`, `jti`, `preferred_username`, `email`, `roles`, và `realm_access` (Keycloak format).
+### 2.2. Logout, thông tin phiên và JWKS
 
-### 2.3. Làm mới Token (Refresh Token)
-- **Method**: `POST`
-- **Path**: `/auth/refresh`
-- **Auth**: Public
-- **Request Body**:
-```json
-{
-  "refresh_token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.ey..."
-}
-```
-- **Response 200 OK**: Trả về cặp `access_token` và `refresh_token` mới tương tự login.
+`/me` trả principal đã đọc từ token, gồm các trường như `userId`, `username`, `email`, `roles` và `claims`. JWKS trả object `{"keys":[...]}` trực tiếp. Logout hiện trả thành công sau khi chuyển yêu cầu đến provider. Cơ chế thu hồi token là [hạng mục còn thiếu](../00-overview/implementation-status.md#các-hạng-mục-còn-thiếu-theo-mức-ưu-tiên).
 
-### 2.4. Đăng xuất & Thu hồi phiên (Logout)
-- **Method**: `POST`
-- **Path**: `/auth/logout`
-- **Auth**: Header `Authorization: Bearer <JWT_ACCESS_TOKEN>`
-- **Response 200 OK**:
-```json
-{
-  "code": 200,
-  "message": "Success",
-  "data": "Logged out successfully",
-  "timestamp": "2026-11-24T15:00:00Z"
-}
-```
+### 2.3. Yêu cầu gửi OTP số điện thoại hoặc email
 
-### 2.5. Tra cứu danh tính phiên hiện tại (Get Current User / Me)
-- **Method**: `GET`
-- **Path**: `/auth/me`
-- **Auth**: Header `Authorization: Bearer <JWT_ACCESS_TOKEN>`
-- **Response 200 OK**:
-```json
-{
-  "code": 200,
-  "message": "Success",
-  "data": {
-    "userId": "018d9f10-1234-7111-8000-abcdef123456",
-    "username": "0987654321",
-    "email": "customer@example.com",
-    "roles": [
-      "ROLE_CUSTOMER"
-    ]
-  },
-  "timestamp": "2026-11-24T15:00:00Z"
-}
-```
+Gửi `{"phoneNumber":"0900000001"}` cho endpoint phone send hoặc `{"email":"customer@example.com"}` cho endpoint email send. Service chuẩn hóa và tra liên hệ, lưu OTP 6 chữ số trong Redis với TTL 5 phút, đồng thời ghi yêu cầu vào `customer_outbox` đối với liên hệ đã đăng ký. Liên hệ không tìm thấy cũng có thể nhận `200`. Nếu bộ đếm nhập sai đã đạt giới hạn, service trả `429`.
 
-### 2.6. Khóa công khai JWKS Endpoint (JWKS)
-- **Method**: `GET`
-- **Path**: `/.well-known/jwks.json` hoặc `/oauth2/jwks`
-- **Auth**: Public
-- **Response 200 OK**: Trả về danh sách JSON Web Keys (JWKS) cho API Gateway và các Resource Server thẩm định chữ ký token.
+Phản hồi thành công có `code`, `message` và `timestamp`. Trường `data` rỗng được bỏ khỏi JSON. Đường chuyển phát còn thiếu, xem [luồng OTP và Kafka](../05-kafka/kafka-architecture.md#6-luồng-gửi-otp-xác-thực-email).
 
-### 2.7. Gửi mã OTP xác thực Số điện thoại (Send Phone Verification OTP)
-- **Method**: `POST`
-- **Path**: `/auth/verify/phone/send`
-- **Auth**: Header `Authorization: Bearer <JWT_ACCESS_TOKEN>` (hoặc Public kèm `phoneNumber` khi kích hoạt sau đăng ký)
-- **Xử lý**: Tạo OTP 6 chữ số lưu Redis `auth:otp:PHONE:{phoneNumber}` (TTL 5 phút, giới hạn cooldown 60 giây tại `auth:otp:cooldown:PHONE:{phoneNumber}`), đồng thời ghi event `PHONE_VERIFICATION_REQUESTED` vào `customer_outbox` để `event-consumer` gửi SMS.
-- **Request Body**:
-```json
-{
-  "phoneNumber": "0987654321"
-}
-```
-- **Response 200 OK**:
-```json
-{
-  "code": 200,
-  "message": "Success",
-  "data": "Verification OTP sent to phone number",
-  "timestamp": "2026-11-27T11:20:00Z"
-}
-```
+### 2.4. Xác nhận OTP
 
-### 2.8. Xác nhận mã OTP Số điện thoại (Confirm Phone Verification)
-- **Method**: `POST`
-- **Path**: `/auth/verify/phone/confirm`
-- **Auth**: Header `Authorization: Bearer <JWT_ACCESS_TOKEN>` (hoặc Public kèm `phoneNumber`)
-- **Xử lý**: Đối chiếu OTP trong Redis (tối đa 5 lần nhập sai trước khi vô hiệu hóa OTP), cập nhật `users.is_verified_phone_number = true` và xóa key OTP khỏi Redis.
-- **Request Body**:
-```json
-{
-  "phoneNumber": "0987654321",
-  "otp": "482910"
-}
-```
-- **Response 200 OK**:
-```json
-{
-  "code": 200,
-  "message": "Success",
-  "data": "Phone number verified successfully",
-  "timestamp": "2026-11-27T11:20:00Z"
-}
-```
+Dùng chung `POST /api/v1/auth/verify/confirm` cho hai kênh. Gửi một trong hai trường liên hệ cùng với `otp` dưới dạng chuỗi 6 chữ số.
 
-### 2.9. Yêu cầu gửi OTP xác thực Email (Send Email Verification)
-
-> Đặc tả mục tiêu cho luồng gửi email qua Kafka. Service tiếp nhận yêu cầu gửi và worker gửi email bất đồng bộ.
-
-- **Method**: `POST`
-- **Path**: `/auth/verify/email/send`
-- **Auth**: Header `Authorization: Bearer <JWT_ACCESS_TOKEN>`
-- Chuẩn hóa `email` và kiểm tra địa chỉ này thuộc tài khoản xác định từ JWT. Lưu OTP 6 chữ số và `challengeId` trong Redis với TTL **15 phút**, đồng thời áp dụng cooldown **60 giây** theo tài khoản. Ghi `EMAIL_VERIFICATION_REQUESTED` vào `customer_outbox` theo [luồng gửi email qua Kafka](../05-kafka/kafka-architecture.md#6-luồng-gửi-otp-xác-thực-email).
-- **Request Body**:
-```json
-{
-  "email": "customer@example.com"
-}
-```
-- **Response 202 Accepted** sau khi bản ghi outbox được commit. Client có thể hiển thị thông báo đã tiếp nhận yêu cầu gửi.
-```json
-{
-  "code": 202,
-  "message": "Verification email request accepted",
-  "data": null,
-  "timestamp": "2026-11-27T11:20:00Z"
-}
-```
-
-- `400 Bad Request` nếu thiếu email hoặc sai định dạng.
-- `403 Forbidden` nếu email không thuộc tài khoản đang đăng nhập.
-- `429 Too Many Requests` nếu yêu cầu đến trong thời gian cooldown hoặc tài khoản đang bị giới hạn do nhập sai OTP.
-- `503 Service Unavailable` nếu service chưa thể lưu OTP hoặc xác nhận outbox đã commit.
-
-### 2.10. Xác nhận Email (Confirm Email Verification)
-- **Method**: `POST`
-- **Path**: `/auth/verify/confirm` (endpoint chung dưới `/api/v1`)
-- **Auth**: Header `Authorization: Bearer <JWT_ACCESS_TOKEN>`
-- Gửi `email` và `otp` để chọn nhánh xác thực email. `identity-service` chỉ xác thực email của tài khoản đang đăng nhập, kiểm tra OTP hiện hành trong Redis và đặt `users.is_verified_email = true` khi xác thực thành công. Mỗi OTP chỉ được dùng một lần.
-- **Request Body**:
 ```json
 {
   "email": "customer@example.com",
   "otp": "739201"
 }
 ```
-- **Response 200 OK**:
-```json
-{
-  "code": 200,
-  "message": "Success",
-  "data": "Email verified successfully",
-  "timestamp": "2026-11-27T11:20:00Z"
-}
-```
 
-- `400 Bad Request` nếu OTP sai hoặc hết hạn.
-- `403 Forbidden` nếu email không thuộc tài khoản đang đăng nhập.
-- `429 Too Many Requests` khi đã đạt giới hạn 5 lần nhập sai.
+Redis kiểm tra mã và giới hạn 5 lần nhập sai. Mã hợp lệ được tiêu thụ trước khi service cập nhật `users.is_verified_email` hoặc `users.is_verified_phone_number`. Phản hồi `200` có `code`, `message` và `timestamp`.
+
+| HTTP | Trường hợp |
+|---|---|
+| `400` | Dữ liệu không hợp lệ, OTP sai hoặc hết hạn |
+| `404` | Không cập nhật được bản ghi vì thiếu tài khoản hoặc liên hệ đã xác thực |
+| `429` | Đã chạm giới hạn nhập sai |
+| `503` | Lỗi khi lưu trạng thái sau khi OTP đã được tiêu thụ. Client cần yêu cầu mã mới |
+
+Ví dụ và biến môi trường để gọi các API nằm trong [Postman Local](../postman/postman/environments/Local.environment.yaml) và [hướng dẫn local](../16-deployment/local-development.md).
 
 ---
 
+> Các mục từ 3 mô tả hợp đồng API marketplace dự kiến. Xem [hiện trạng theo module](../00-overview/implementation-status.md#tiến-độ-theo-module) để biết phạm vi triển khai.
+
+
 ## 3. PUBLIC & CATALOG APIS (TRƯNG BÀY & TÌM KIẾM SẢN PHẨM)
 
-### 2.1. Lấy Cây Danh mục Ngành hàng (Category Tree)
+### 3.1. Lấy Cây Danh mục Ngành hàng (Category Tree)
 - **Method**: `GET`
 - **Path**: `/categories`
 - **Auth**: Public (Không yêu cầu đăng nhập)
@@ -291,7 +142,7 @@ Toàn bộ các yêu cầu xác thực, cấp phát token và phân quyền đư
 
 ---
 
-### 2.2. Tìm kiếm & Lọc Sản phẩm Trưng bày (Product Search & Listing)
+### 3.2. Tìm kiếm & Lọc Sản phẩm Trưng bày (Product Search & Listing)
 - **Method**: `GET`
 - **Path**: `/products`
 - **Auth**: Public
@@ -332,7 +183,7 @@ Toàn bộ các yêu cầu xác thực, cấp phát token và phân quyền đư
 
 ---
 
-### 2.3. Chi tiết Sản phẩm Trưng bày (Product SPU & Biến thể SKUs)
+### 3.3. Chi tiết Sản phẩm Trưng bày (Product SPU & Biến thể SKUs)
 - **Method**: `GET`
 - **Path**: `/products/{slugOrId}`
 - **Auth**: Public
@@ -392,9 +243,9 @@ Toàn bộ các yêu cầu xác thực, cấp phát token và phân quyền đư
 
 ---
 
-## 3. CUSTOMER APIS (DÀNH CHO NGƯỜI MUA)
+## 4. CUSTOMER APIS (DÀNH CHO NGƯỜI MUA)
 
-### 3.1. Quản lý Sổ Địa chỉ Nhận hàng
+### 4.1. Quản lý Sổ Địa chỉ Nhận hàng
 - **Method**: `GET` / `POST`
 - **Path**: `/customer/addresses`
 - **Auth**: `ROLE_CUSTOMER`
@@ -415,7 +266,7 @@ Toàn bộ các yêu cầu xác thực, cấp phát token và phân quyền đư
 
 ---
 
-### 3.2. Khởi tạo Đặt hàng (Checkout)
+### 4.2. Khởi tạo Đặt hàng (Checkout)
 - **Method**: `POST`
 - **Path**: `/orders/checkout`
 - **Auth**: `ROLE_CUSTOMER`
@@ -460,7 +311,7 @@ Toàn bộ các yêu cầu xác thực, cấp phát token và phân quyền đư
 
 ---
 
-### 3.3. Đánh giá Sản phẩm Sau Khi Hoàn Tất Đơn Hàng (Product Review)
+### 4.3. Đánh giá Sản phẩm Sau Khi Hoàn Tất Đơn Hàng (Product Review)
 - **Method**: `POST`
 - **Path**: `/reviews`
 - **Auth**: `ROLE_CUSTOMER`
@@ -488,9 +339,9 @@ Toàn bộ các yêu cầu xác thực, cấp phát token và phân quyền đư
 
 ---
 
-## 4. SELLER APIS (DÀNH CHO NGƯỜI BÁN & GIAN HÀNG)
+## 5. SELLER APIS (DÀNH CHO NGƯỜI BÁN & GIAN HÀNG)
 
-### 4.1. Đăng tải Sản phẩm Trưng bày (Create Product SPU & SKUs)
+### 5.1. Đăng tải Sản phẩm Trưng bày (Create Product SPU & SKUs)
 - **Method**: `POST`
 - **Path**: `/seller/products`
 - **Auth**: `ROLE_SELLER`
@@ -539,7 +390,7 @@ Toàn bộ các yêu cầu xác thực, cấp phát token và phân quyền đư
 
 ---
 
-### 4.2. Tiếp nhận và Đóng gói Sub-Order
+### 5.2. Tiếp nhận và Đóng gói Sub-Order
 - **Method**: `POST`
 - **Path**: `/seller/orders/{subOrderId}/pack`
 - **Auth**: `ROLE_SELLER`
@@ -555,7 +406,7 @@ Toàn bộ các yêu cầu xác thực, cấp phát token và phân quyền đư
 
 ---
 
-### 4.3. Phản hồi Đánh giá của Khách hàng
+### 5.3. Phản hồi Đánh giá của Khách hàng
 - **Method**: `POST`
 - **Path**: `/seller/reviews/{reviewId}/reply`
 - **Auth**: `ROLE_SELLER`
@@ -568,9 +419,9 @@ Toàn bộ các yêu cầu xác thực, cấp phát token và phân quyền đư
 
 ---
 
-## 5. SHIPPING & LOGISTICS APIS (VẬN CHUYỂN & HÀNH TRÌNH)
+## 6. SHIPPING & LOGISTICS APIS (VẬN CHUYỂN & HÀNH TRÌNH)
 
-### 5.1. Ước tính Cước phí Vận chuyển (Estimate Shipping Fee)
+### 6.1. Ước tính Cước phí Vận chuyển (Estimate Shipping Fee)
 - **Method**: `POST`
 - **Path**: `/shipping/estimate-fee`
 - **Auth**: Public hoặc `ROLE_CUSTOMER`
@@ -604,7 +455,7 @@ Toàn bộ các yêu cầu xác thực, cấp phát token và phân quyền đư
 
 ---
 
-### 5.2. Tra cứu Hành trình Vận đơn (Track Shipment Waybill)
+### 6.2. Tra cứu Hành trình Vận đơn (Track Shipment Waybill)
 - **Method**: `GET`
 - **Path**: `/shipping/track/{waybillNumber}`
 - **Auth**: Public
@@ -631,9 +482,9 @@ Toàn bộ các yêu cầu xác thực, cấp phát token và phân quyền đư
 
 ---
 
-## 6. PROMOTION & FLASH SALE APIS
+## 7. PROMOTION & FLASH SALE APIS
 
-### 6.1. Tra cứu Khung giờ Flash Sale Hiện tại & Sản phẩm Sale
+### 7.1. Tra cứu Khung giờ Flash Sale Hiện tại & Sản phẩm Sale
 - **Method**: `GET`
 - **Path**: `/promotions/flash-sales/current`
 - **Auth**: Public
@@ -660,9 +511,9 @@ Toàn bộ các yêu cầu xác thực, cấp phát token và phân quyền đư
 
 ---
 
-## 7. MOCK PROVIDER APIS (GIẢ LẬP HỆ THỐNG NGOÀI)
+## 8. MOCK PROVIDER APIS (GIẢ LẬP HỆ THỐNG NGOÀI)
 
-### 7.1. Webhook Cổng Thanh toán
+### 8.1. Webhook Cổng Thanh toán
 - **Method**: `POST`
 - **Path**: `/payments/webhook`
 - **Auth**: Chữ ký `X-Signature: HMAC_SHA256(payload, secret_key)`
@@ -678,7 +529,7 @@ Toàn bộ các yêu cầu xác thực, cấp phát token và phân quyền đư
 }
 ```
 
-### 7.2. Webhook Cập nhật Trạng thái 3PL Mock Provider
+### 8.2. Webhook Cập nhật Trạng thái 3PL Mock Provider
 - **Method**: `POST`
 - **Path**: `/shipping/mock-provider/update-status`
 - **Auth**: `ROLE_SYSTEM_TESTER`

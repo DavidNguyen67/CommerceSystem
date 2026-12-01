@@ -144,7 +144,13 @@ stateDiagram-v2
 
 ## 6. Luồng gửi OTP xác thực email
 
-Đây là thiết kế mục tiêu cho [API xác thực email](../06-api/api-specifications.md#29-yêu-cầu-gửi-otp-xác-thực-email-send-email-verification), theo [ADR-002](../11-adr/ADR-002-transactional-outbox-inbox-cdc.md). `identity-service` quản lý OTP và trạng thái xác thực. `event-consumer` xử lý gửi email qua SMTP hoặc nhà cung cấp email.
+### Hiện trạng trong mã nguồn
+
+Identity ghi `customer_outbox` với event type `EmailVerificationOtp` hoặc `PhoneVerificationOtp`. Payload JSON cho mỗi kênh chứa trường liên hệ (`email` hoặc `phone_number`), `otp` và `expiresAt` dạng giờ địa phương. Redis lưu OTP với TTL 5 phút. API hiện trả `200`. Chưa có cấu hình Debezium và worker chuyển phát. Việc bỏ OTP thô khỏi outbox và đặt hạn lưu cho bản ghi là phần cần hoàn thiện trước khi vận hành.
+
+### Kiến trúc mục tiêu
+
+Đây là thiết kế mục tiêu cho [API xác thực email](../06-api/api-specifications.md#23-yêu-cầu-gửi-otp-số-điện-thoại-hoặc-email), theo [ADR-002](../11-adr/ADR-002-transactional-outbox-inbox-cdc.md). `identity-service` quản lý OTP và trạng thái xác thực. `event-consumer` xử lý gửi email qua SMTP hoặc nhà cung cấp email.
 
 ```mermaid
 sequenceDiagram

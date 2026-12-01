@@ -51,6 +51,7 @@ CREATE TABLE IF NOT EXISTS inventory_outbox (
     aggregate_id VARCHAR(64) NOT NULL,
     event_type VARCHAR(128) NOT NULL,
     payload JSONB NOT NULL,
+    expires_at TIMESTAMP(6) NULL,
     created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 

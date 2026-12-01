@@ -5,6 +5,8 @@
 
 ---
 
+> Các sơ đồ và cấu hình bên dưới là kiến trúc triển khai dự kiến. Xem [hướng dẫn local](local-development.md) để dùng các tệp Compose hiện có và kiểm tra Identity.
+
 ## 1. MÔ HÌNH HẠ TẦNG MÔI TRƯỜNG PHÁT TRIỂN (LOCAL DOCKER TOPOLOGY)
 
 ```mermaid

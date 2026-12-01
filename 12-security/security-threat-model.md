@@ -5,6 +5,8 @@
 
 ---
 
+> Các kiểm soát bảo mật trong tài liệu là yêu cầu thiết kế. Xem [các hạng mục Identity còn thiếu](../00-overview/implementation-status.md#các-hạng-mục-còn-thiếu-theo-mức-ưu-tiên) trước khi dùng cấu hình hiện tại ngoài môi trường phát triển.
+
 ## 1. MÔ HÌNH ĐE DỌA STRIDE (THREAT MODEL ANALYSIS)
 
 ```mermaid

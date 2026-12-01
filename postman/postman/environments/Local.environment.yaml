@@ -4,9 +4,13 @@ values:
     value: 'http://localhost:8084'
   - key: phone_number
     value: 0900000000
+  - key: email
+    value: test.customer@example.com
   - key: test_password
     value: LocalDemo123!
   - key: phone_otp
+    value: ''
+  - key: email_otp
     value: ''
   - key: access_token
     value: ''

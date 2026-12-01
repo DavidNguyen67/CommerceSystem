@@ -5,6 +5,8 @@
 
 ---
 
+> Ngày 01/12/2026, `mvn -B -ntp test` chạy thành công trên workspace với 25 test. Kết quả gồm unit test và test nạp Spring context, trong đó Saga và Event Consumer dùng H2. Các kịch bản Testcontainers, chạy Docker end-to-end và benchmark bên dưới là kế hoạch kiểm thử.
+
 ## 1. MÔ HÌNH KIM TỰ THÁP KIỂM THỬ (TESTING PYRAMID)
 
 ```mermaid
