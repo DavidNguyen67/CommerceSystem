@@ -1,0 +1,52 @@
+name: commerce-workers
+
+x-app: &app
+  restart: unless-stopped
+  logging:
+    driver: local
+    options:
+      max-size: '10m'
+      max-file: '3'
+x-database-env: &database-env
+  DB_HOST: ${DB_HOST:?set DB_HOST}
+  DB_PORT: '5432'
+  DB_USERNAME: ${DB_USERNAME:?set DB_USERNAME}
+  DB_PASSWORD: ${DB_PASSWORD:?set DB_PASSWORD}
+  SPRING_DATASOURCE_HIKARI_MAXIMUM_POOL_SIZE: '8'
+  SPRING_DATASOURCE_HIKARI_MINIMUM_IDLE: '1'
+  SPRING_JPA_SHOW_SQL: 'false'
+  SPRING_FLYWAY_ENABLED: 'false'
+  SPRING_KAFKA_BOOTSTRAP_SERVERS: ${KAFKA_BOOTSTRAP_SERVERS:?set KAFKA_BOOTSTRAP_SERVERS}
+  SPRING_KAFKA_PRODUCER_ACKS: all
+
+services:
+  saga-orchestrator:
+    <<: *app
+    image: ${SAGA_IMAGE:?set SAGA_IMAGE}
+    mem_limit: 768m
+    environment:
+      <<: *database-env
+      SAGA_DB_NAME: ${SAGA_DB_NAME:?set SAGA_DB_NAME}
+      JAVA_TOOL_OPTIONS: '-Xms64m -Xmx384m -XX:ActiveProcessorCount=2 -Duser.timezone=Asia/Ho_Chi_Minh'
+
+  event-consumer:
+    <<: *app
+    image: ${CONSUMER_IMAGE:?set CONSUMER_IMAGE}
+    mem_limit: 768m
+    environment:
+      <<: *database-env
+      CONSUMER_DB_NAME: ${CONSUMER_DB_NAME:?set CONSUMER_DB_NAME}
+      JAVA_TOOL_OPTIONS: '-Xms64m -Xmx384m -XX:ActiveProcessorCount=2 -Duser.timezone=Asia/Ho_Chi_Minh'
+
+  job:
+    <<: *app
+    image: ${JOB_IMAGE:?set JOB_IMAGE}
+    mem_limit: 768m
+    environment:
+      <<: *database-env
+      DB_NAME: ${DB_NAME:?set DB_NAME}
+      SPRING_DATA_REDIS_CLUSTER_NODES: '${DB_HOST:?set DB_HOST}:7001,${DB_HOST:?set DB_HOST}:7002,${DB_HOST:?set DB_HOST}:7003'
+      SPRING_DATA_REDIS_CLUSTER_MAX_REDIRECTS: '5'
+      REDIS_PASSWORD: ${REDIS_PASSWORD:?set REDIS_PASSWORD}
+      BLOOM_FILTER_CAPACITY: ${BLOOM_FILTER_CAPACITY:-1000000}
+      JAVA_TOOL_OPTIONS: '-Xms64m -Xmx384m -XX:ActiveProcessorCount=2 -Duser.timezone=Asia/Ho_Chi_Minh'

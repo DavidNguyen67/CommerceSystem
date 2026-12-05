@@ -1,0 +1,7 @@
+**
+!pom.xml
+!projects/
+!projects/**/pom.xml
+!projects/**/src/
+!projects/**/src/main/
+!projects/**/src/main/**

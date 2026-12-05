@@ -1,0 +1,56 @@
+name: commerce-app
+
+x-app: &app
+  restart: unless-stopped
+  logging:
+    driver: local
+    options:
+      max-size: '10m'
+      max-file: '3'
+x-database-env: &database-env
+  DB_HOST: ${DB_HOST:?set DB_HOST}
+  DB_PORT: '5432'
+  DB_USERNAME: ${DB_USERNAME:?set DB_USERNAME}
+  DB_PASSWORD: ${DB_PASSWORD:?set DB_PASSWORD}
+  SPRING_DATASOURCE_HIKARI_MAXIMUM_POOL_SIZE: '8'
+  SPRING_DATASOURCE_HIKARI_MINIMUM_IDLE: '1'
+  SPRING_JPA_SHOW_SQL: 'false'
+  SPRING_FLYWAY_ENABLED: 'false'
+
+x-identity-env: &identity-env
+  SPRING_DATA_REDIS_CLUSTER_NODES: '${DB_HOST:?set DB_HOST}:7001,${DB_HOST:?set DB_HOST}:7002,${DB_HOST:?set DB_HOST}:7003'
+  SPRING_DATA_REDIS_CLUSTER_MAX_REDIRECTS: '5'
+  REDIS_PASSWORD: ${REDIS_PASSWORD:?set REDIS_PASSWORD}
+  BLOOM_FILTER_CAPACITY: ${BLOOM_FILTER_CAPACITY:-1000000}
+
+services:
+  api:
+    <<: *app
+    image: ${API_IMAGE:?set API_IMAGE}
+    mem_limit: 640m
+    ports:
+      - '${APP_BIND_IP:?set APP_BIND_IP}:8081:8081'
+    environment:
+      <<: *database-env
+      DB_NAME: ${DB_NAME:?set DB_NAME}
+      PORT: '8081'
+      JWT_JWKS_URI: http://identity:8084/.well-known/jwks.json
+      JAVA_TOOL_OPTIONS: '-Xms64m -Xmx320m -XX:ActiveProcessorCount=1 -Duser.timezone=Asia/Ho_Chi_Minh'
+
+  identity:
+    <<: *app
+    image: ${IDENTITY_IMAGE:?set IDENTITY_IMAGE}
+    mem_limit: 768m
+    ports:
+      - '${APP_BIND_IP:?set APP_BIND_IP}:8084:8084'
+    environment:
+      <<: [*database-env, *identity-env]
+      DB_NAME: ${DB_NAME:?set DB_NAME}
+      # OTP và bộ đếm của Lua script phải nằm cùng hash slot.
+      COMMON_REDIS_KEYPREFIX: '{identity-otp}:'
+      JWT_ISSUER: ${JWT_ISSUER:?set JWT_ISSUER}
+      JWT_AUDIENCE: ${JWT_AUDIENCE:-commerce-api}
+      JWT_KEY_ID: ${JWT_KEY_ID:?set JWT_KEY_ID}
+      JWT_PRIVATE_KEY: ${JWT_PRIVATE_KEY:?set JWT_PRIVATE_KEY}
+      JWT_PUBLIC_KEY: ${JWT_PUBLIC_KEY:?set JWT_PUBLIC_KEY}
+      JAVA_TOOL_OPTIONS: '-Xms64m -Xmx384m -XX:ActiveProcessorCount=1 -Duser.timezone=Asia/Ho_Chi_Minh'

@@ -1,0 +1,41 @@
+name: gateway
+
+x-logging: &logging
+  driver: local
+  options:
+    max-size: '10m'
+    max-file: '3'
+
+services:
+  redis-rate-limiter:
+    image: redis:7.4-alpine
+    restart: unless-stopped
+    mem_limit: 128m
+    logging: *logging
+    environment:
+      REDIS_PASSWORD: ${REDIS_PASSWORD:?set REDIS_PASSWORD}
+    command: [sh, -ec, 'exec docker-entrypoint.sh redis-server --requirepass "$$REDIS_PASSWORD" --maxmemory 64mb --maxmemory-policy noeviction --save "" --appendonly no']
+    healthcheck:
+      test: [CMD-SHELL, 'REDISCLI_AUTH="$$REDIS_PASSWORD" redis-cli ping | grep -qx PONG']
+      interval: 10s
+      timeout: 3s
+      retries: 10
+
+  gateway:
+    image: ${GATEWAY_IMAGE:?set GATEWAY_IMAGE}
+    restart: unless-stopped
+    mem_limit: 512m
+    logging: *logging
+    ports:
+      - '${GATEWAY_BIND_IP:-127.0.0.1}:8080:8080'
+    environment:
+      JAVA_TOOL_OPTIONS: '-Xms64m -Xmx256m -XX:MaxDirectMemorySize=64m -XX:ActiveProcessorCount=1 -Duser.timezone=Asia/Ho_Chi_Minh'
+      GATEWAY_PORT: '8080'
+      REDIS_HOST: redis-rate-limiter
+      REDIS_PORT: '6379'
+      REDIS_PASSWORD: ${REDIS_PASSWORD:?set REDIS_PASSWORD}
+      API_SERVICE_URL: ${API_SERVICE_URL:?set API_SERVICE_URL}
+      IDENTITY_SERVICE_URL: ${IDENTITY_SERVICE_URL:?set IDENTITY_SERVICE_URL}
+    depends_on:
+      redis-rate-limiter:
+        condition: service_healthy
