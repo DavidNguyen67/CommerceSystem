@@ -12,6 +12,16 @@ Mỗi VPS chạy một project Compose trên Linux. IP dưới đây là ví d�
 | 6 | 1 vCPU · 2 GB RAM · 25 GB | [vps5-7-kafka](vps5-7-kafka/compose.yaml) | Kafka broker/controller 2 · 10.0.0.16 |
 | 7 | 1 vCPU · 2 GB RAM · 25 GB | [vps5-7-kafka](vps5-7-kafka/compose.yaml) | Kafka broker/controller 3 · 10.0.0.17 |
 
+### Script cài Docker trên Ubuntu 24.04
+
+Nếu bản đã chép lên VPS báo lỗi `cannot execute: required file not found`, chuyển dấu xuống dòng Windows sang LF ngay trên VPS rồi chạy lại.
+
+```sh
+sed -i 's/\r$//' install_docker.sh
+chmod +x install_docker.sh
+./install_docker.sh
+```
+
 ## Chuẩn bị mạng và biến môi trường
 
 Cài Docker Engine và Compose plugin trên VPS. Workspace hiện có bảy file môi trường đã điền mật khẩu và khóa. Trên VPS 1–4, chép file **.env** từ thư mục Compose tương ứng. Trên VPS 5–7, chép đúng file **.env.vps5**, **.env.vps6** hoặc **.env.vps7** và đặt tên đích là **.env**. Đặt quyền bằng lệnh `chmod 600 .env` trên từng VPS. Các file này thuộc danh sách Git bỏ qua, nên hãy chuyển riêng cùng bộ triển khai.
