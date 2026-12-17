@@ -1,0 +1,12 @@
+{
+ "schema_version":1,"diagram_type":"architecture",
+ "meta":{"title":"Tổng quan tích hợp CommerceFlow","output":".archify/architecture-tich-hop-20261216-102548/tich-hop.html","quality_profile":"showcase","feedback_links":false},
+ "components":[
+ {"id":"storage","type":"database","label":"PostgreSQL và Redis","sublabel":"Tài khoản và mã xác thực","pos":[80,45],"size":[440,126]},
+ {"id":"commerce","type":"backend","label":"CommerceFlow","sublabel":"Nền tảng thương mại điện tử","pos":[160,275],"size":[280,96]}],
+ "connections":[{"id":"access","from":"commerce","to":"storage","fromSide":"top","toSide":"bottom","variant":"emphasis"}],
+ "cards":[
+ {"dot":"cyan","title":"PostgreSQL","items":["Lưu tài khoản mới và cập nhật trạng thái xác minh email hoặc số điện thoại.","AuthService.java · 88, 186, 188","DatabaseMigrationRunner.java · 20–31"]},
+ {"dot":"emerald","title":"Redis","items":["Lưu mã OTP có thời hạn, kiểm tra mã và giới hạn số lần thử.","AuthService.java · 155–164, 195–208","BloomFilterWarmupService.java · 57–92"]},
+ {"dot":"cyan","title":"CommerceFlow","items":["Nền tảng thương mại điện tử","AuthService.java · 88, 143–208"]}]
+}

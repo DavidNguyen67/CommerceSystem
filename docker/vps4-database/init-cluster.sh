@@ -1,5 +1,13 @@
 #!/bin/sh
 set -eu
+
+case "$#:${1-}" in
+  0:) ;;
+  1:--DB_BIND_IP=*) DB_BIND_IP=${1#*=} ;;
+  *) echo "Usage: $0 [--DB_BIND_IP=IP]" >&2; exit 2 ;;
+esac
+: "${DB_BIND_IP:?Set DB_BIND_IP or pass --DB_BIND_IP=IP}"
+
 count_empty=0
 for port in 7001 7002 7003; do
   info=$(redis-cli --raw -h "$DB_BIND_IP" -p "$port" CLUSTER INFO | tr -d '\r')

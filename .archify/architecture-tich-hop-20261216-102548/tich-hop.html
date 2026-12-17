@@ -1,0 +1,60 @@
+<!doctype html><html lang="vi"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="generator" content="Archify 3.3.5"><title>CommerceFlow · Tổng quan tích hợp</title>
+<style>
+*{box-sizing:border-box}
+body{--bg:#f3f6fa;--paper:#fff;--ink:#162c47;--sub:#526780;--line:#d6e0ec;--dot:#dbe4ee;--accent:#096e76;--frame:#edf9f8;--rim:#68aaa8;--blue:#235fb5;--red:#b53c49;--core:#133657;--shadow:#15365c12;margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Segoe UI",Arial,sans-serif}
+body.dark{color-scheme:dark;--bg:#0c1624;--paper:#152437;--ink:#eef6ff;--sub:#aec2d8;--line:#344861;--dot:#283b51;--accent:#69e2d2;--frame:#113437;--rim:#45998e;--blue:#86bbff;--red:#ff949e;--core:#21456b;--shadow:#0003}
+main{max-width:1100px;margin:auto;padding:clamp(16px,4vw,48px) 20px}header,.tools,footer,.row{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+h1,h2,p{margin:0}h1{font-size:clamp(24px,3vw,32px);letter-spacing:-.8px}small{font-size:12px;color:var(--accent);font-weight:700;letter-spacing:1.6px}
+button,input{font:inherit;color:inherit;background:var(--paper);border:1px solid var(--line);border-radius:12px;cursor:pointer}button{display:flex;align-items:center;justify-content:center;gap:8px;padding:10px 14px;font-weight:600}button:hover,button:focus-visible,input:focus-visible,.hit{outline:3px solid var(--accent);outline-offset:3px}
+.tools{gap:10px;font-size:14px}label{position:relative}input{cursor:text;padding:11px 10px 11px 39px;width:235px}input::placeholder{color:var(--sub)}svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}label svg{position:absolute;left:12px;top:12px;color:var(--sub)}
+section{border:1px solid var(--line);border-radius:22px;overflow:hidden;background:var(--paper);margin-top:24px;box-shadow:0 10px 40px var(--shadow)}
+.canvas{background:radial-gradient(var(--dot) .9px,transparent 1px) center/19px 19px;padding:clamp(28px,6vh,70px) 12px;display:grid;justify-items:center}
+.group{width:min(100%,600px);display:flex;gap:16px;padding:20px;border:2px solid var(--rim);background:var(--frame);border-radius:22px}
+.node{flex:1;flex-direction:column;gap:3px;box-shadow:0 6px 16px var(--shadow);padding:18px 5px;border-radius:15px;transition:opacity .15s}
+.node svg{width:34px;height:34px;color:var(--blue);margin-bottom:6px}.node b{font-size:21px}.node span{font-size:15px;font-weight:400;color:var(--sub)}#redis svg{color:var(--red)}
+#commerce{background:var(--core);border:1px solid #467295;color:white;width:min(94%,382px);padding:21px 8px}#commerce b{font-size:25px}#commerce span{color:#d2e8fa}#commerce svg{color:#80edda}
+#edge{height:clamp(70px,13vh,142px);width:28px;color:var(--accent);stroke-width:2.6}
+footer{padding:16px 24px;border-top:1px solid var(--line);font-size:14px;color:var(--sub)}footer strong{color:var(--accent)}.dim{opacity:.45}
+aside{font-size:15px;color:var(--sub);padding:18px 4px}dialog{background:var(--paper);color:var(--ink);border:1px solid var(--line);border-radius:20px;padding:24px;width:min(480px,93vw)}dialog::backdrop{background:#06182c99}dialog p{margin:16px 0}dialog div:last-child{background:var(--bg);border-radius:12px;padding:15px;color:var(--sub);font-size:14px;overflow-wrap:anywhere}
+@media(max-width:600px){main{padding:20px 12px}.tools{width:100%}label{flex:1;min-width:0}input{width:100%}.group{padding:9px;gap:9px}.node b{font-size:17px}.node span{font-size:13px}.node{padding:15px 2px}.canvas{padding:36px 7px}footer{padding:13px;gap:4px}#commerce{width:85%}.tools button{padding:11px}section{margin-top:16px}}
+</style>
+<main><header><div><small>COMMERCEFLOW</small><h1>Tổng quan tích hợp</h1></div>
+<div class="tools"><label><svg aria-hidden="true"><circle cx="8" cy="8" r="6"/><path d="m13 13 5 5"/></svg><input type="search" aria-label="Tìm trên sơ đồ" placeholder="Tìm trên sơ đồ…"></label><button id="theme"><svg viewBox="0 0 24 24"><path d="M21 13A9 9 0 0 1 11 3a9 9 0 1 0 10 10Z"/></svg><span>Chế độ tối</span></button></div></header>
+<section><div class="canvas">
+<div class="group" role="group" aria-label="Hạ tầng">
+<button class="node" id="pg"><svg viewBox="0 0 32 32"><ellipse cx="16" cy="7" rx="12" ry="4.5"/><path d="M4 7v18a12 4.5 0 0 0 24 0V7M4 16a12 4.5 0 0 0 24 0"/></svg><b>PostgreSQL</b><span>Dữ liệu tài khoản</span></button>
+<button class="node" id="redis"><svg viewBox="0 0 32 32"><path d="m2 9 14-6 14 6-14 6ZM2 16l14 6 14-6M2 23l14 6 14-6"/></svg><b>Redis</b><span>Mã xác thực OTP</span></button>
+</div>
+<svg id="edge" viewBox="286 171 28 104" preserveAspectRatio="none" role="img" aria-label="CommerceFlow truy cập hạ tầng"><path d="M 300 275 L 300 171" stroke-linecap="butt"/><path d="M300 171 293 184H307Z" fill="currentColor" stroke="none"/></svg>
+<button class="node" id="commerce"><svg viewBox="0 0 32 32"><path d="M3 9 16 2 29 9v14l-13 7-13-7ZM3 9l13 7 13-7M16 16v14M10 5.5l13 7v6"/></svg><b>CommerceFlow</b><span>Nền tảng thương mại điện tử</span></button>
+</div><footer><strong aria-live="polite" id="status">2 dịch vụ hạ tầng</strong><span>Chọn một ô để xem chi tiết và vị trí trong mã nguồn.</span></footer></section>
+<aside>Chưa tìm thấy lời gọi API nghiệp vụ bên ngoài trong mã nguồn hiện có. Luồng OTP tạo và lưu mã nhưng chưa có bước gửi qua email hoặc SMS.</aside></main>
+<dialog><div class="row"><h2></h2><button id="close">Đóng</button></div><p></p><p></p><div></div></dialog>
+<script type="application/json" id="archify">{
+ "schema_version":1,"diagram_type":"architecture",
+ "meta":{"title":"Tổng quan tích hợp CommerceFlow","output":".archify/architecture-tich-hop-20261216-102548/tich-hop.html","quality_profile":"showcase","feedback_links":false},
+ "components":[
+ {"id":"storage","type":"database","label":"PostgreSQL và Redis","sublabel":"Tài khoản và mã xác thực","pos":[80,45],"size":[440,126]},
+ {"id":"commerce","type":"backend","label":"CommerceFlow","sublabel":"Nền tảng thương mại điện tử","pos":[160,275],"size":[280,96]}],
+ "connections":[{"id":"access","from":"commerce","to":"storage","fromSide":"top","toSide":"bottom","variant":"emphasis"}],
+ "cards":[
+ {"dot":"cyan","title":"PostgreSQL","items":["Lưu tài khoản mới và cập nhật trạng thái xác minh email hoặc số điện thoại.","AuthService.java · 88, 186, 188","DatabaseMigrationRunner.java · 20–31"]},
+ {"dot":"emerald","title":"Redis","items":["Lưu mã OTP có thời hạn, kiểm tra mã và giới hạn số lần thử.","AuthService.java · 155–164, 195–208","BloomFilterWarmupService.java · 57–92"]},
+ {"dot":"cyan","title":"CommerceFlow","items":["Nền tảng thương mại điện tử","AuthService.java · 88, 143–208"]}]
+}
+</script>
+<script>
+const $=s=>document.querySelector(s), cards=JSON.parse($('#archify').textContent).cards, modal=$('dialog'), nodes=[...document.querySelectorAll('.node')], field=$('input');
+const notes=['Khi mã OTP hợp lệ, dịch vụ xác thực cập nhật thông tin liên hệ đã xác minh. Công cụ Flyway dùng JDBC để cập nhật cấu trúc PostgreSQL.','Khi bật cả bộ lọc Bloom và tác vụ nạp dữ liệu, hệ thống nạp email và số điện thoại vào bộ lọc trong Redis.','Sơ đồ xem các mô-đun trong dự án là một hệ thống. Dịch vụ xác thực lưu tài khoản trong PostgreSQL và kiểm tra mã OTP qua Redis.'];
+nodes.forEach((n,i)=>n.onclick=()=>{
+const c=cards[i];$('h2').textContent=c.title;$('dialog p').textContent=c.items[0];$('dialog p+p').textContent=notes[i];$('dialog div:last-child').innerText='Vị trí trong mã nguồn\n'+c.items.slice(1).join('\n');modal.showModal()});
+$('#close').onclick=()=>modal.close();
+const fold=s=>s.toLowerCase().normalize('NFD').replace(/\p{M}/gu,'').replaceAll('đ','d');
+let found=[];
+field.oninput=()=>{let q=fold(field.value.trim());found=nodes.filter((n,i)=>{let ok=fold([n.innerText,...cards[i].items,notes[i]].join(' ')).includes(q);n.classList.toggle('dim',!ok);n.classList.toggle('hit',!!q&&ok);return ok});$('#status').textContent=q?(found.length?found.length+' ô phù hợp':'Không tìm thấy kết quả'):'2 dịch vụ hạ tầng'};
+field.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();found[0]?.click()}};
+function mode(dark){document.body.classList.toggle('dark',dark);$('#theme span').textContent=dark?'Chế độ sáng':'Chế độ tối';$('#theme path').setAttribute('d',dark?'M12 7a5 5 0 1 0 .01 0M12 1v2M12 21v2M1 12h2M21 12h2M4 4l1 1M19 19l1 1M4 20l1-1M19 5l1-1':'M21 13A9 9 0 0 1 11 3a9 9 0 1 0 10 10Z')}
+$('#theme').onclick=()=>mode(!document.body.classList.contains('dark'));mode(matchMedia('(prefers-color-scheme:dark)').matches)
+</script></html>
+
+
